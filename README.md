@@ -67,3 +67,92 @@ and collection orders.
 
 The answers describe expected RabbitMQ behaviour.
 Manual runtime tests have not been completed.
+---
+
+# Lab 8 - RabbitMQ Fanout and Topic Routing
+
+## 1. Competing Consumers and Fanout
+
+Two consumers sharing one queue compete for messages.
+With fanout/ each sseparate subscriber queue receives
+its own copy of the message.
+
+## 2. Stopping Analytics
+
+When Analytics was stopped its Ready count increased
+to 1 while Notification continued processing messages.
+
+## 3. Topic Routing
+
+order.* matches exactly one word after order.
+order.# matches zero or more words after order.
+
+For example order.created.online matches order.#
+but does not match order.*.
+
+## 4. Reusable Event Listener
+
+The listener receives the queue name as a command line
+argument. This allows the same Python program to
+listen to different queues without changing its code.
+
+## 5. Poison Messages
+
+A poison message repeatedly fails during processing.
+Dead lettering requires a configured exchange and
+queue to route failed messages for inspection.
+
+## Fanout Test
+
+Both queues received one copy of the published event.
+
+![Fanout](screenshots/fanout.png)
+
+## Analytics Stopped
+
+Analytics had one message waiting while Notification
+processed its copy.
+
+![Analytics](screenshots/analytics-stopped.png)
+
+## Topic Bindings
+
+The bindings were verified using the RabbitMQ
+Management API because the forwarded Management
+page returned an error.
+
+![Bindings](screenshots/topic-bindings.png)
+
+## Topic Routing Results
+
+| Routing Key | Orders | Payments |
+|---|---|---|
+| order.created | Yes | No |
+| order.cancelled | Yes | No |
+| payment.success | No | Yes |
+| payment.failed.card | No | Yes |
+| order.created.online | No | No |
+| payment | No | Yes |
+
+The Orders queue received 2 messages and the
+Payments queue received 3 messages.
+
+![Topic Routing](screenshots/topic-routing.png)
+
+## Independent Audit Challenge
+
+The audit queue uses order.# and payment.# bindings.
+It received all three published events, including
+order.created.online, which order.* does not match.
+
+![Audit Queue](screenshots/audit-queue.png)
+
+## Additional Questions
+
+- Multiple matching bindings to the same queue
+  deliver only one copy of the message.
+- Events published before a matching queue and
+  binding exist are not automatically stored for
+  that future subscriber.
+- Fanout is useful when every subscriber needs
+  a copy of the same event.
